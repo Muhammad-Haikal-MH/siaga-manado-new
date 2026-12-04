@@ -63,4 +63,5 @@ Route::prefix('petugas')->name('petugas.')->group(function () {
 
     Route::get('/notifikasi', [PetugasController::class, 'notifications'])->name('notifications');
     Route::post('/notifikasi/baca-semua', [PetugasController::class, 'markAllNotificationsRead'])->name('notifications.readAll');
+    Route::post('/notifikasi/{id}/baca', [PetugasController::class, 'markNotificationRead'])->name('notifications.read');
 });

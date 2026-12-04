@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,7 +15,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
-            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
@@ -29,48 +28,53 @@
     <style>
         body {
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-            background-color: #0b111e;
-            color: #f8fafc;
+            background-color: #f4f7fb;
+            color: #0f172a;
         }
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
         }
         ::-webkit-scrollbar-track {
-            background: #0b111e;
+            background: #e2e8f0;
         }
         ::-webkit-scrollbar-thumb {
-            background: #1e293b;
+            background: #94a3b8;
             border-radius: 9999px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #334155;
-        }
-        /* Styling kalender input date di dark mode */
-        input[type="date"]::-webkit-calendar-picker-indicator {
-            filter: invert(0.8);
-            cursor: pointer;
+            background: #163672;
         }
     </style>
 </head>
-<body class="min-h-screen bg-[#0b111e] text-slate-100 antialiased selection:bg-[#4e8cff] selection:text-white">
+<body class="min-h-screen bg-[#f4f7fb] text-[#0f172a] antialiased selection:bg-[#163672] selection:text-white">
 
     <div class="min-h-screen flex flex-col lg:flex-row">
-        <!-- LEFT SIDEBAR (Matching Frame 50 - Frame 54) -->
-        <aside class="w-full lg:w-[235px] shrink-0 bg-[#0b111e] border-b lg:border-b-0 lg:border-r border-slate-800/90 flex flex-col justify-between p-5 lg:py-8 lg:px-5">
+        <!-- LEFT SIDEBAR (Matching User Home Brand Palette: #163672 & White) -->
+        <aside class="w-full lg:w-[250px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200/90 shadow-2xs flex flex-col justify-between p-5 lg:py-8 lg:px-5">
             <div>
                 <!-- Brand Title -->
-                <div class="px-3 mb-8 flex items-center justify-between lg:block">
-                    <a href="{{ route('petugas.dashboard') }}" class="block">
-                        <h1 class="text-xl font-extrabold text-white leading-snug tracking-tight">
-                            Dashboard<br class="hidden lg:inline" /> Petugas
-                        </h1>
+                <div class="px-2 mb-8 flex items-center justify-between lg:block">
+                    <a href="{{ route('petugas.dashboard') }}" class="inline-flex items-center gap-3 group">
+                        <div class="w-10 h-10 rounded-xl bg-[#163672] group-hover:bg-[#0e2a66] flex items-center justify-center text-white shadow-xs transition shrink-0">
+                            <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/>
+                            </svg>
+                        </div>
+                        <div class="flex flex-col">
+                            <h1 class="text-base font-extrabold text-[#163672] leading-tight tracking-tight">
+                                Dashboard Petugas
+                            </h1>
+                            <span class="text-[11px] font-semibold text-slate-500 tracking-wide mt-0.5">
+                                TRC BPBD Manado
+                            </span>
+                        </div>
                     </a>
                 </div>
 
                 <!-- Navigation Menu Items -->
                 <nav class="flex lg:flex-col gap-2 overflow-x-auto pb-1 lg:pb-0">
-                    <!-- 1. Dashboard -->
                     @php
                         $isDashboard = request()->routeIs('petugas.dashboard');
                         $isAssignments = request()->routeIs('petugas.assignments*');
@@ -78,9 +82,10 @@
                         $isNotifications = request()->routeIs('petugas.notifications*');
                     @endphp
 
+                    <!-- 1. Dashboard -->
                     <a
                         href="{{ route('petugas.dashboard') }}"
-                        class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-[13px] font-bold transition whitespace-nowrap {{ $isDashboard ? 'bg-[#d0deef] text-[#112a63] shadow-sm' : 'text-slate-300 hover:bg-slate-800/60 hover:text-white' }}"
+                        class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-[13px] font-bold transition whitespace-nowrap {{ $isDashboard ? 'bg-[#163672] text-white shadow-sm' : 'text-slate-600 hover:bg-blue-50 hover:text-[#163672]' }}"
                     >
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"/>
@@ -91,7 +96,7 @@
                     <!-- 2. Penugasan -->
                     <a
                         href="{{ route('petugas.assignments') }}"
-                        class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-[13px] font-bold transition whitespace-nowrap {{ $isAssignments ? 'bg-[#d0deef] text-[#112a63] shadow-sm' : 'text-slate-300 hover:bg-slate-800/60 hover:text-white' }}"
+                        class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-[13px] font-bold transition whitespace-nowrap {{ $isAssignments ? 'bg-[#163672] text-white shadow-sm' : 'text-slate-600 hover:bg-blue-50 hover:text-[#163672]' }}"
                     >
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-1.5a4.5 4.5 0 00-3.5-4.38M9 20H2v-1.5a4.5 4.5 0 014.5-4.5h1a4.5 4.5 0 014.5 4.5V20zm3-9a3 3 0 100-6 3 3 0 000 6zm6 1a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM6 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/>
@@ -102,7 +107,7 @@
                     <!-- 3. Pengajuan Izin -->
                     <a
                         href="{{ route('petugas.leave') }}"
-                        class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-[13px] font-bold transition whitespace-nowrap {{ $isLeave ? 'bg-[#d0deef] text-[#112a63] shadow-sm' : 'text-slate-300 hover:bg-slate-800/60 hover:text-white' }}"
+                        class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-[13px] font-bold transition whitespace-nowrap {{ $isLeave ? 'bg-[#163672] text-white shadow-sm' : 'text-slate-600 hover:bg-blue-50 hover:text-[#163672]' }}"
                     >
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -113,7 +118,7 @@
                     <!-- 4. Notifikasi -->
                     <a
                         href="{{ route('petugas.notifications') }}"
-                        class="flex items-center justify-between px-4 py-3 rounded-2xl text-xs sm:text-[13px] font-bold transition whitespace-nowrap {{ $isNotifications ? 'bg-[#d0deef] text-[#112a63] shadow-sm' : 'text-slate-300 hover:bg-slate-800/60 hover:text-white' }}"
+                        class="flex items-center justify-between px-4 py-3 rounded-2xl text-xs sm:text-[13px] font-bold transition whitespace-nowrap {{ $isNotifications ? 'bg-[#163672] text-white shadow-sm' : 'text-slate-600 hover:bg-blue-50 hover:text-[#163672]' }}"
                     >
                         <div class="flex items-center gap-3.5">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -122,7 +127,7 @@
                             <span>Notifikasi</span>
                         </div>
                         @if(($unreadCount ?? 0) > 0)
-                            <span class="ml-2 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $isNotifications ? 'bg-[#112a63] text-white' : 'bg-rose-500 text-white' }}">
+                            <span id="sidebarUnreadBadge" class="ml-2 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $isNotifications ? 'bg-white text-[#163672]' : 'bg-rose-600 text-white' }}">
                                 {{ $unreadCount }}
                             </span>
                         @endif
@@ -131,13 +136,13 @@
             </div>
 
             <!-- Role Switcher Link back to Portal Masyarakat -->
-            <div class="hidden lg:block pt-6 border-t border-slate-800/80 px-2">
-                <p class="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
+            <div class="hidden lg:block pt-6 border-t border-slate-200/80 px-1">
+                <p class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-2">
                     Akses Portal
                 </p>
                 <a
                     href="{{ route('home') }}"
-                    class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#131b2c] hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-white transition"
+                    class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-xs font-bold text-slate-700 hover:text-[#163672] transition"
                 >
                     <span>Portal Masyarakat</span>
                     <span>↗</span>
@@ -148,12 +153,12 @@
         <!-- MAIN WORKSPACE -->
         <main class="flex-1 min-w-0 p-5 sm:p-8 lg:p-10">
             @if(session('petugas_success'))
-                <div class="max-w-5xl mb-6 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 px-5 py-3.5 text-xs sm:text-sm font-bold text-emerald-300 flex items-center justify-between gap-4">
+                <div class="max-w-6xl mb-6 rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-3.5 text-xs sm:text-sm font-bold text-emerald-800 flex items-center justify-between gap-4 shadow-2xs">
                     <div class="flex items-center gap-2.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                         <span>{{ session('petugas_success') }}</span>
                     </div>
-                    <button type="button" onclick="this.parentElement.remove()" class="text-xs text-emerald-200 hover:underline cursor-pointer">Tutup</button>
+                    <button type="button" onclick="this.parentElement.remove()" class="text-xs text-emerald-700 hover:underline cursor-pointer">Tutup</button>
                 </div>
             @endif
 

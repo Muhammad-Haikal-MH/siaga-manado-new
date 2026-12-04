@@ -82,7 +82,7 @@ class PetugasController extends Controller
     /**
      * Aksi Tombol "Diterima" pada Detail Penugasan (Frame 54.png)
      */
-    public function acceptAssignment(string $id)
+    public function acceptAssignment(Request $request, string $id)
     {
         $updated = $this->petugasService->acceptAssignment($id);
 
@@ -90,9 +90,27 @@ class PetugasController extends Controller
             abort(404, 'Penugasan tidak ditemukan.');
         }
 
+        // Tandai notifikasi terkait assignment ini sebagai sudah dibaca
+        foreach ($this->petugasService->getNotifications() as $n) {
+            if (!empty($n['assignmentId']) && strtolower($n['assignmentId']) === strtolower($updated['id'])) {
+                $this->petugasService->markNotificationRead($n['id']);
+            }
+        }
+
+        $message = 'Penugasan ' . $updated['dispatchCode'] . ' telah diterima dan berstatus Sedang Ditangani.';
+
+        if ($request->boolean('from_notifications')) {
+            return redirect()
+                ->route('petugas.notifications', [
+                    'tab' => $request->input('tab', 'semua'),
+                    'pilih' => $request->input('pilih'),
+                ])
+                ->with('petugas_success', $message);
+        }
+
         return redirect()
             ->route('petugas.assignments.show', $id)
-            ->with('petugas_success', 'Penugasan ' . $updated['dispatchCode'] . ' telah diterima dan berstatus Sedang Ditangani.');
+            ->with('petugas_success', $message);
     }
 
     /**
@@ -177,14 +195,36 @@ class PetugasController extends Controller
             'izin' => count(array_filter($allNotifications, fn ($n) => $n['category'] === 'izin')),
         ];
 
+        $assignments = $this->petugasService->getAllAssignments();
+        $assignmentsById = [];
+        foreach ($assignments as $a) {
+            $assignmentsById[$a['id']] = $a;
+        }
+
         return view('petugas.notifications', [
             'officer' => $officer,
             'notifications' => $filtered,
             'allNotifications' => $allNotifications,
+            'assignmentsById' => $assignmentsById,
             'selectedNotification' => $selectedNotification,
             'activeTab' => $filter,
             'counts' => $counts,
             'unreadCount' => $counts['belum_dibaca'],
+        ]);
+    }
+
+    /**
+     * Tandai Satu Notifikasi Sudah Dibaca (AJAX)
+     */
+    public function markNotificationRead(string $id)
+    {
+        $this->petugasService->markNotificationRead($id);
+        $notifications = $this->petugasService->getNotifications();
+        $unreadCount = count(array_filter($notifications, fn ($n) => $n['isUnread']));
+
+        return response()->json([
+            'success' => true,
+            'unreadCount' => $unreadCount,
         ]);
     }
 
