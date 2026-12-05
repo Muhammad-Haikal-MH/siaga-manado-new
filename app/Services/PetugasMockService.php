@@ -300,6 +300,29 @@ class PetugasMockService
                     'unitTag' => 'Regu Alfa TRC',
                     'equipmentTag' => 'SK Izin Terlampir',
                 ],
+                'document' => [
+                    'docType' => 'SURAT KETERANGAN IZIN',
+                    'docNumber' => 'No. 800/142/BPBD-MND/IX/2024',
+                    'docCode' => '#IZIN-2024-019',
+                    'docTitle' => 'Surat Persetujuan Izin Dinas / Ketidakhadiran Personil TRC',
+                    'statusLabel' => 'Disetujui & Terverifikasi',
+                    'fileName' => 'SK_Izin_Karel_Sumilat_IZIN-2024-019.pdf',
+                    'fileSize' => '248 KB',
+                    'issuedDate' => '11 September 2024',
+                    'approvedAt' => 'Kemarin, 16:40 WITA',
+                    'approvedBy' => 'Admin BPBD Posko Induk',
+                    'signerTitle' => 'a.n. Kepala Pelaksana BPBD Kota Manado',
+                    'fields' => [
+                        ['label' => 'Nama Personil', 'value' => 'Karel Sumilat (ID: ptg-001)'],
+                        ['label' => 'Regu / Unit', 'value' => 'Regu Alfa — Tim Reaksi Cepat (TRC)'],
+                        ['label' => 'Posko Induk', 'value' => 'Posko Komando Tikala'],
+                        ['label' => 'Jenis Izin', 'value' => 'Izin Keluarga / Dinas Luar'],
+                        ['label' => 'Tanggal Berlaku', 'value' => '12 – 13 September 2024 (2 Hari Kerja)'],
+                        ['label' => 'Keperluan', 'value' => 'Menghadiri kegiatan keluarga inti di Minahasa Utara.'],
+                        ['label' => 'Pengalihan Tugas', 'value' => 'Dialihkan sementara ke personil cadangan Regu Alfa'],
+                    ],
+                    'notes' => 'Surat keterangan ini diterbitkan secara elektronik melalui sistem SiagaManado BPBD Kota Manado dan sah tanpa tanda tangan basah.',
+                ],
             ],
             [
                 'id' => 'notif-003',
@@ -358,6 +381,28 @@ class PetugasMockService
                     'unitTag' => 'Seluruh Regu TRC',
                     'equipmentTag' => 'Dokumen SOP v2.4',
                 ],
+                'document' => [
+                    'docType' => 'DOKUMEN PROTOKOL SOP',
+                    'docNumber' => 'No. SOP/BPBD-MND/X/2024/v2.4',
+                    'docCode' => 'SOP-TRC-v2.4',
+                    'docTitle' => 'SOP Tanggap Darurat Hidrometeorologi & Musim Hujan 2024',
+                    'statusLabel' => 'Berlaku Efektif',
+                    'fileName' => 'SOP_Tanggap_Darurat_BPBD_Manado_v2.4.pdf',
+                    'fileSize' => '1.2 MB',
+                    'issuedDate' => '18 Oktober 2024',
+                    'approvedAt' => '18 Okt 2024, 08:00 WITA',
+                    'approvedBy' => 'Kepala Pelaksana BPBD Kota Manado',
+                    'signerTitle' => 'Pusdalops PB Kota Manado',
+                    'fields' => [
+                        ['label' => 'Nomor Versi', 'value' => 'v2.4 (Pembaruan Musim Hujan 2024)'],
+                        ['label' => 'Cakupan Wilayah', 'value' => 'Seluruh Kecamatan di Kota Manado'],
+                        ['label' => 'Unit Terkait', 'value' => 'Seluruh Regu Piket TRC BPBD Manado'],
+                        ['label' => 'Protokol Radio', 'value' => 'Wajib check-in Kanal 04 TRC Siaga setiap 2 jam'],
+                        ['label' => 'Kesiapan Logistik', 'value' => 'Perahu karet, pelampung & pompa air siap sebelum pergantian shift'],
+                        ['label' => 'Ringkasan Instruksi', 'value' => 'Koordinasi posko terpadu lintas sektor untuk peringatan dini cuaca ekstrem dan prosedur evakuasi malam hari.'],
+                    ],
+                    'notes' => 'Wajib dipatuhi oleh seluruh personil piket TRC BPBD Kota Manado selama periode siaga hidrometeorologi basah.',
+                ],
             ],
         ];
     }
@@ -368,7 +413,25 @@ class PetugasMockService
             session()->put(self::SESSION_NOTIFICATIONS, $this->getInitialNotifications());
         }
 
-        return session()->get(self::SESSION_NOTIFICATIONS, []);
+        $stored = session()->get(self::SESSION_NOTIFICATIONS, []);
+        $defaultsById = [];
+        foreach ($this->getInitialNotifications() as $defaultItem) {
+            $defaultsById[$defaultItem['id']] = $defaultItem;
+        }
+
+        $merged = array_map(function ($item) use ($defaultsById) {
+            $id = $item['id'] ?? null;
+            if ($id && isset($defaultsById[$id])) {
+                foreach ($defaultsById[$id] as $key => $val) {
+                    if (!array_key_exists($key, $item)) {
+                        $item[$key] = $val;
+                    }
+                }
+            }
+            return $item;
+        }, $stored);
+
+        return $merged;
     }
 
     public function markNotificationRead(string $id): void
