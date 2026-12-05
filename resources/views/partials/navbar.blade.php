@@ -62,6 +62,18 @@
                 <span>Admin Panel</span>
             </a>
 
+            <!-- Shortcut ke Panel Petugas BPBD -->
+            <a
+                href="{{ route('bpbd.dashboard') }}"
+                class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-[#163672] text-white text-xs font-bold transition shadow-2xs"
+                title="Buka Dashboard Pusdalops Petugas BPBD"
+            >
+                <svg class="w-3.5 h-3.5 text-[#a6c4ff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                <span>Panel BPBD</span>
+            </a>
+
             <!-- User Profile Trigger -->
             <a
                 href="{{ route('profile') }}"

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminSiagamanadoController;
+use App\Http\Controllers\BpbdAdminController;
 use App\Http\Controllers\PetugasController;
 use App\Http\Controllers\UserPortalController;
 use Illuminate\Support\Facades\Route;
@@ -46,7 +47,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/mitigasi', [AdminSiagamanadoController::class, 'mitigasiIndex'])->name('mitigasi.index');
     Route::post('/mitigasi/{id}/publish', [AdminSiagamanadoController::class, 'mitigasiPublish'])->name('mitigasi.publish');
     Route::delete('/mitigasi/{id}', [AdminSiagamanadoController::class, 'mitigasiDelete'])->name('mitigasi.delete');
-    });
+});
+
 // =========================================================================
 // ROLE 2: PETUGAS BPBD (TIM REAKSI CEPAT / TRC)
 // =========================================================================
@@ -64,4 +66,24 @@ Route::prefix('petugas')->name('petugas.')->group(function () {
     Route::get('/notifikasi', [PetugasController::class, 'notifications'])->name('notifications');
     Route::post('/notifikasi/baca-semua', [PetugasController::class, 'markAllNotificationsRead'])->name('notifications.readAll');
     Route::post('/notifikasi/{id}/baca', [PetugasController::class, 'markNotificationRead'])->name('notifications.read');
+});
+
+// =========================================================================
+// ROLE 3: ADMIN BPBD PANEL (PUSDALOPS)
+// =========================================================================
+Route::redirect('/petugas-bpbd', '/bpbd');
+Route::prefix('bpbd')->name('bpbd.')->group(function () {
+    Route::get('/', [BpbdAdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/laporan', [BpbdAdminController::class, 'reports'])->name('reports');
+    Route::post('/laporan/{id}/status', [BpbdAdminController::class, 'updateReportStatus'])->name('reports.status');
+
+    Route::get('/plotting', [BpbdAdminController::class, 'plotting'])->name('plotting');
+    Route::post('/plotting', [BpbdAdminController::class, 'storePlotting'])->name('plotting.store');
+
+    Route::get('/izin', [BpbdAdminController::class, 'leaves'])->name('leaves');
+    Route::post('/izin/{id}/status', [BpbdAdminController::class, 'updateLeaveStatus'])->name('leaves.status');
+
+    Route::get('/petugas', [BpbdAdminController::class, 'officers'])->name('officers');
+    Route::get('/petugas/{slug}', [BpbdAdminController::class, 'officerDetail'])->name('officers.show');
+    Route::post('/petugas/{slug}', [BpbdAdminController::class, 'updateOfficer'])->name('officers.update');
 });
