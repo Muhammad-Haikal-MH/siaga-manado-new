@@ -14,16 +14,21 @@ Route::get('/berita', [UserPortalController::class, 'newsIndex'])->name('news.in
 Route::get('/berita/{slug}', [UserPortalController::class, 'newsShow'])->name('news.show');
 Route::get('/mitigasi', [UserPortalController::class, 'mitigationIndex'])->name('mitigation.index');
 Route::get('/mitigasi/{slug}', [UserPortalController::class, 'mitigationShow'])->name('mitigation.show');
-Route::get('/riwayat-laporan', [UserPortalController::class, 'reportHistory'])->name('reports.history');
-Route::get('/profil', [UserPortalController::class, 'profile'])->name('profile');
 
-// Form Actions User
-Route::post('/lapor-bencana', [UserPortalController::class, 'storeReport'])->name('reports.store');
-Route::post('/feedback', [UserPortalController::class, 'storeFeedback'])->name('feedback.store');
-Route::post('/profil', [UserPortalController::class, 'updateProfile'])->name('profile.update');
+Route::middleware(['auth', 'role:masyarakat'])->group(function () {
+    Route::get('/riwayat-laporan', [UserPortalController::class, 'reportHistory'])->name('reports.history');
+    Route::get('/profil', [UserPortalController::class, 'profile'])->name('profile');
+    Route::post('/lapor-bencana', [UserPortalController::class, 'storeReport'])->name('reports.store');
+    Route::post('/feedback', [UserPortalController::class, 'storeFeedback'])->name('feedback.store');
+    Route::post('/profil', [UserPortalController::class, 'updateProfile'])->name('profile.update');
+});
+
+Route::get('/dashboard', fn () => redirect()->route(auth()->user()->dashboardRoute()))
+    ->middleware('auth')
+    ->name('dashboard');
 
 // Role Petugas Admin Siaga Manado Routes
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin_siagamanado'])->group(function () {
     Route::get('/', [AdminSiagamanadoController::class, 'dashboard'])->name('dashboard');
     Route::get('/dashboard', [AdminSiagamanadoController::class, 'dashboard'])->name('dashboard.index');
 
@@ -52,7 +57,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 // =========================================================================
 // ROLE 2: PETUGAS BPBD (TIM REAKSI CEPAT / TRC)
 // =========================================================================
-Route::prefix('petugas')->name('petugas.')->group(function () {
+Route::prefix('petugas')->name('petugas.')->middleware(['auth', 'role:petugas_bpbd'])->group(function () {
     Route::get('/', [PetugasController::class, 'dashboard'])->name('dashboard');
     Route::post('/check-in-radio', [PetugasController::class, 'checkInRadio'])->name('radio.checkin');
 
@@ -72,7 +77,7 @@ Route::prefix('petugas')->name('petugas.')->group(function () {
 // ROLE 3: ADMIN BPBD PANEL (PUSDALOPS)
 // =========================================================================
 Route::redirect('/petugas-bpbd', '/bpbd');
-Route::prefix('bpbd')->name('bpbd.')->group(function () {
+Route::prefix('bpbd')->name('bpbd.')->middleware(['auth', 'role:admin_bpbd'])->group(function () {
     Route::get('/', [BpbdAdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/laporan', [BpbdAdminController::class, 'reports'])->name('reports');
     Route::post('/laporan/{id}/status', [BpbdAdminController::class, 'updateReportStatus'])->name('reports.status');
@@ -87,3 +92,5 @@ Route::prefix('bpbd')->name('bpbd.')->group(function () {
     Route::get('/petugas/{slug}', [BpbdAdminController::class, 'officerDetail'])->name('officers.show');
     Route::post('/petugas/{slug}', [BpbdAdminController::class, 'updateOfficer'])->name('officers.update');
 });
+
+require __DIR__.'/auth.php';

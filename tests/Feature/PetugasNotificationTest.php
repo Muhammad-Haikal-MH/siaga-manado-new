@@ -2,10 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Tests\TestCase;
 
 class PetugasNotificationTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(new User([
+            'name' => 'Petugas BPBD',
+            'email' => 'petugas@example.test',
+            'role' => User::ROLE_PETUGAS_BPBD,
+        ]));
+    }
+
     public function test_notifications_page_renders_with_modals_and_action_buttons(): void
     {
         $response = $this->get('/petugas/notifikasi');

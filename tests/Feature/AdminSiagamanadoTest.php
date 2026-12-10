@@ -2,10 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Tests\TestCase;
 
 class AdminSiagamanadoTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(new User([
+            'name' => 'Admin SiagaManado',
+            'email' => 'admin@example.test',
+            'role' => User::ROLE_ADMIN_SIAGAMANADO,
+        ]));
+    }
+
     public function test_admin_dashboard_renders_successfully(): void
     {
         $response = $this->get('/admin');

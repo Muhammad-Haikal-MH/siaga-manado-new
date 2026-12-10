@@ -50,43 +50,25 @@
 
             <div class="h-5 w-[1px] bg-slate-200 hidden sm:block"></div>
 
-            <!-- Admin Panel Switcher -->
-            <a
-                href="{{ route('admin.dashboard') }}"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#0f172a] hover:bg-[#1e293b] text-white shadow-xs transition"
-                title="Buka Halaman Admin SiagaManado"
-            >
-                <svg class="w-3.5 h-3.5 text-blue-400" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 3l9 8h-3v10h-4v-6h-4v6H6V11H3l9-8z"/>
-                </svg>
-                <span>Admin Panel</span>
-            </a>
-
-            <!-- Shortcut ke Panel Petugas BPBD -->
-            <a
-                href="{{ route('bpbd.dashboard') }}"
-                class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-[#163672] text-white text-xs font-bold transition shadow-2xs"
-                title="Buka Dashboard Pusdalops Petugas BPBD"
-            >
-                <svg class="w-3.5 h-3.5 text-[#a6c4ff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                </svg>
-                <span>Panel BPBD</span>
-            </a>
-
-            <!-- User Profile Trigger -->
-            <a
-                href="{{ route('profile') }}"
-                class="inline-flex items-center gap-2.5 pl-2.5 pr-1.5 py-1 rounded-full border transition {{ request()->routeIs('profile') ? 'bg-blue-50 border-[#163672]/30' : 'border-slate-200 hover:bg-slate-50' }}"
-                title="Profil & Riwayat Laporan Saya"
-            >
-                <span class="text-sm font-semibold text-slate-700 hidden sm:inline">
-                    {{ $user['shortName'] ?? 'Haikal' }}
-                </span>
-                <div class="w-8 h-8 rounded-full bg-[#163672] text-white flex items-center justify-center text-xs font-bold shadow-2xs">
-                    {{ $user['avatarInitial'] ?? 'H' }}
-                </div>
-            </a>
+            @auth
+                @if (auth()->user()->hasRole(\App\Models\User::ROLE_ADMIN_SIAGAMANADO, \App\Models\User::ROLE_ADMIN_BPBD, \App\Models\User::ROLE_PETUGAS_BPBD))
+                    <a href="{{ route(auth()->user()->dashboardRoute()) }}" class="rounded-full bg-[#163672] px-3 py-2 text-xs font-bold text-white">
+                        Dashboard
+                    </a>
+                @else
+                    <a href="{{ route('profile') }}" class="inline-flex items-center gap-2 rounded-full border border-slate-200 px-2.5 py-1">
+                        <span class="hidden text-sm font-semibold text-slate-700 sm:inline">{{ auth()->user()->shortName() }}</span>
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#163672] text-xs font-bold text-white">{{ auth()->user()->initials() }}</span>
+                    </a>
+                @endif
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="text-sm font-semibold text-slate-600 transition hover:text-[#163672]">Keluar</button>
+                </form>
+            @else
+                <a href="{{ route('login') }}" class="text-sm font-semibold text-slate-600 transition hover:text-[#163672]">Masuk</a>
+                <a href="{{ route('register') }}" class="rounded-full bg-[#163672] px-3 py-2 text-xs font-bold text-white">Daftar</a>
+            @endauth
         </nav>
     </div>
 </header>

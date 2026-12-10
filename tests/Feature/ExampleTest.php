@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -45,6 +46,11 @@ class ExampleTest extends TestCase
 
     public function test_profile_and_report_history_pages_render(): void
     {
+        $this->actingAs(User::factory()->make([
+            'name' => 'Muhammad Haikal',
+            'role' => User::ROLE_MASYARAKAT,
+        ]));
+
         $profile = $this->get('/profil');
         $profile->assertStatus(200);
         $profile->assertSee('Informasi Profil');
@@ -57,6 +63,11 @@ class ExampleTest extends TestCase
 
     public function test_report_submission_and_validation_work(): void
     {
+        $this->actingAs(User::factory()->make([
+            'name' => 'Muhammad Haikal',
+            'role' => User::ROLE_MASYARAKAT,
+        ]));
+
         // Equivalence Partitioning: Input laporan tidak lengkap -> Error validasi
         $invalid = $this->postJson('/lapor-bencana', [
             'phone' => 'abc',
@@ -99,6 +110,10 @@ class ExampleTest extends TestCase
 
     public function test_feedback_submission_validation_works(): void
     {
+        $this->actingAs(User::factory()->make([
+            'role' => User::ROLE_MASYARAKAT,
+        ]));
+
         // Feedback kosong -> gagal validasi
         $empty = $this->postJson('/feedback', ['message' => '']);
         $empty->assertStatus(422);
