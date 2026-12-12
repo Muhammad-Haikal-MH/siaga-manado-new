@@ -89,6 +89,11 @@
             </div>
         </div>
 
+        <div class="mt-5 rounded-2xl border border-blue-200 bg-blue-50 p-4">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-[#163672] mb-2">Catatan Petugas</p>
+            <p id="detailOperatorNote" class="text-sm text-slate-700 whitespace-pre-line">Belum ada catatan petugas.</p>
+        </div>
+
         <!-- Section: DOKUMENTASI LAPORAN (Multi-Foto / Video) -->
         <div class="mt-6">
             <p class="text-xs font-extrabold uppercase tracking-wider text-[#163672] mb-3">
@@ -109,6 +114,7 @@
         document.getElementById('detailLocation').textContent = report.location || '-';
         document.getElementById('detailCoordinates').textContent = report.coordinates || '1.4822° N, 124.8489° E';
         document.getElementById('detailDescription').textContent = report.description || '-';
+        document.getElementById('detailOperatorNote').textContent = report.operatorNote || 'Belum ada catatan petugas.';
 
         const lat = report.latitude || 1.4822;
         const lng = report.longitude || 124.8489;
@@ -119,19 +125,19 @@
             ? report.mediaList
             : [{ type: 'image', url: report.photoUrl, name: report.photoName || 'dokumentasi.jpg', size: report.photoSize || '1.8 MB' }];
 
-        mediaContainer.innerHTML = mediaList.map((m) => {
-            const mediaEl = m.type === 'video'
-                ? `<video src="${m.url}" controls class="w-full h-40 object-cover rounded-xl bg-slate-900"></video>`
-                : `<img src="${m.url}" alt="${m.name}" class="w-full h-40 object-cover rounded-xl border border-slate-200" />`;
-
-            return `
-                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
-                    ${mediaEl}
-                    <p class="text-xs font-bold text-slate-800 truncate mt-2">${m.name}</p>
-                    <p class="text-[11px] text-slate-500">${m.size}</p>
-                </div>
-            `;
-        }).join('');
+        mediaContainer.replaceChildren(...mediaList.map((media) => {
+            const card = document.createElement('div');
+            card.className = 'bg-slate-50 border border-slate-200/80 rounded-2xl p-3';
+            const image = document.createElement('img');
+            image.src = media.url;
+            image.alt = media.name || 'Foto kejadian';
+            image.className = 'w-full h-40 object-cover rounded-xl border border-slate-200';
+            const caption = document.createElement('p');
+            caption.className = 'text-xs font-bold text-slate-800 truncate mt-2';
+            caption.textContent = media.name || 'Foto kejadian';
+            card.append(image, caption);
+            return card;
+        }));
 
         const modal = document.getElementById('reportDetailModal');
         modal.classList.remove('hidden');

@@ -33,6 +33,12 @@
         </div>
     </div>
 
+    @if(empty($mitigation['phases']))
+        <article class="mt-8 rounded-[24px] bg-white border border-slate-200 p-7 sm:p-9 shadow-2xs">
+            <h2 class="text-lg font-extrabold text-[#163672] mb-4">Panduan Mitigasi</h2>
+            <div class="text-sm text-slate-700 leading-7 whitespace-pre-line">{{ $mitigation['body'] }}</div>
+        </article>
+    @else
     <!-- Phase Filter Tabs: Sebelum, Saat, Setelah Bencana -->
     <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3">
         <button
@@ -156,6 +162,7 @@
             </div>
         </div>
     </div>
+    @endif
 </div>
 
 <script>

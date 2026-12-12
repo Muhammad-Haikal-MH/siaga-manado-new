@@ -146,6 +146,7 @@
     </section>
 
     <!-- 3. RIWAYAT LAPORAN SAYA (Use Case 4.3) -->
+    @if(auth()->user()?->hasRole(\App\Models\User::ROLE_MASYARAKAT))
     <section>
         <div class="bg-white rounded-[24px] border border-slate-200/90 p-6 sm:p-8 shadow-2xs">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
@@ -155,7 +156,7 @@
                     </h2>
                     <p class="text-xs text-slate-500 mt-0.5">
                         Daftar laporan kejadian bencana yang dikirimkan oleh akun
-                        <span class="font-bold text-slate-700">{{ $user['name'] ?? 'Muhammad Haikal' }}</span>
+                        <span class="font-bold text-slate-700">{{ $user['name'] }}</span>
                     </p>
                 </div>
 
@@ -223,6 +224,7 @@
             @endif
         </div>
     </section>
+    @endif
 
     <!-- 4. LEBIH DEKAT & KIRIM FEEDBACK SECTION (Use Case 4.5) -->
     <section id="feedback" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
@@ -297,6 +299,7 @@
                     Sampaikan saran, kritik, atau masukan Anda untuk pengembangan layanan SiagaManado.
                 </p>
 
+                @if(auth()->user()?->hasRole(\App\Models\User::ROLE_MASYARAKAT))
                 <form action="{{ route('feedback.store') }}" method="POST" novalidate>
                     @csrf
                     <div class="mb-4">
@@ -331,6 +334,11 @@
                         </button>
                     </div>
                 </form>
+                @else
+                    @guest
+                        <a href="{{ route('login') }}" class="inline-flex rounded-xl bg-[#163672] px-5 py-3 text-sm font-bold text-white">Masuk untuk mengirim feedback</a>
+                    @endguest
+                @endif
             </div>
         </div>
     </section>

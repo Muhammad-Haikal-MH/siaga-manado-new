@@ -58,7 +58,13 @@
                 @else
                     <a href="{{ route('profile') }}" class="inline-flex items-center gap-2 rounded-full border border-slate-200 px-2.5 py-1">
                         <span class="hidden text-sm font-semibold text-slate-700 sm:inline">{{ auth()->user()->shortName() }}</span>
-                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#163672] text-xs font-bold text-white">{{ auth()->user()->initials() }}</span>
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#163672] text-xs font-bold text-white overflow-hidden">
+                            @if(auth()->user()->avatar_path)
+                                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url(auth()->user()->avatar_path) }}" alt="Foto profil" class="h-full w-full object-cover">
+                            @else
+                                {{ auth()->user()->initials() }}
+                            @endif
+                        </span>
                     </a>
                 @endif
                 <form method="POST" action="{{ route('logout') }}">

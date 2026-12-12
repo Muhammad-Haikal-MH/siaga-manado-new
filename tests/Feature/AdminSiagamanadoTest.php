@@ -3,13 +3,18 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\ContentSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AdminSiagamanadoTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed(ContentSeeder::class);
 
         $this->actingAs(new User([
             'name' => 'Admin SiagaManado',
@@ -56,24 +61,20 @@ class AdminSiagamanadoTest extends TestCase
         // Berita Overview
         $resIndex = $this->get('/admin/berita');
         $resIndex->assertStatus(200);
-        $resIndex->assertSee('Statistik & Ringkasan Berita', false);
-        $resIndex->assertSee('Total Berita');
-        $resIndex->assertSee('Berita Draft');
-        $resIndex->assertSee('Berita Published');
+        $resIndex->assertSee('Kelola Berita');
+        $resIndex->assertSee('Hujan Intensitas Tinggi di Manado');
 
         // Draft Berita List
         $resDraft = $this->get('/admin/berita/draft');
         $resDraft->assertStatus(200);
-        $resDraft->assertSee('Draft Berita');
-        $resDraft->assertSee('Hujan Deras di Manado');
-        $resDraft->assertSee('Longsor di Jalur Trans Sulawesi');
+        $resDraft->assertSee('Kelola Berita');
 
         // Edit Berita Form
         $resEdit = $this->get('/admin/berita/1/edit');
         $resEdit->assertStatus(200);
         $resEdit->assertSee('Edit Berita');
         $resEdit->assertSee('Judul Berita');
-        $resEdit->assertSee('Gambar Berita');
+        $resEdit->assertSee('URL gambar');
     }
 
     public function test_admin_feedback_page_renders(): void
@@ -89,8 +90,7 @@ class AdminSiagamanadoTest extends TestCase
     {
         $response = $this->get('/admin/mitigasi');
         $response->assertStatus(200);
-        $response->assertSee('Draft Mitigasi Bencana Alam');
-        $response->assertSee('Rencana Kontinjensi Gempa Bumi Wilayah Manado');
-        $response->assertSee('Pedoman Evakuasi Mandiri Erupsi Gunung Soputan');
+        $response->assertSee('Kelola Mitigasi');
+        $response->assertSee('Banjir');
     }
 }

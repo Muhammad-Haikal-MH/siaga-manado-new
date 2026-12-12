@@ -47,7 +47,7 @@
                     } elseif ($item['badgeColor'] === 'rose') {
                         $badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
                     }
-                    $imgUrl = $mitigationImages[$item['slug']] ?? $mitigationImages['banjir'];
+                    $imgUrl = $item['imageUrl'] ?? ($mitigationImages[$item['slug']] ?? null);
                 @endphp
 
                 <a
@@ -56,11 +56,15 @@
                 >
                     <div>
                         <div class="relative h-48 overflow-hidden bg-slate-100">
+                            @if($imgUrl)
                             <img
                                 src="{{ $imgUrl }}"
                                 alt="Mitigasi {{ $item['title'] }}"
                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                             />
+                            @else
+                                <div class="flex h-full items-center justify-center bg-blue-50 px-5 text-center text-xl font-extrabold text-[#163672]">{{ $item['title'] }}</div>
+                            @endif
                             <div class="absolute top-3.5 left-3.5">
                                 <span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border shadow-2xs {{ $badgeClass }}">
                                     {{ $item['badgeText'] }}

@@ -19,9 +19,12 @@
         <!-- Left Card: Avatar MH, Nama, Badges Terverifikasi & User -->
         <div class="md:col-span-4 space-y-6">
             <div class="rounded-[24px] bg-white border border-slate-200 shadow-2xs p-8 text-center relative overflow-hidden">
-                <!-- Rounded Square Blue Gradient Avatar "MH" -->
-                <div class="w-24 h-24 rounded-[22px] bg-gradient-to-br from-[#0e3f91] to-[#2563eb] text-white text-3xl font-extrabold flex items-center justify-center mx-auto shadow-md">
-                    {{ $user['initials'] ?? 'MH' }}
+                <div class="w-24 h-24 rounded-[22px] bg-gradient-to-br from-[#0e3f91] to-[#2563eb] text-white text-3xl font-extrabold flex items-center justify-center mx-auto shadow-md overflow-hidden">
+                    @if($user['avatarUrl'])
+                        <img src="{{ $user['avatarUrl'] }}" alt="Foto profil {{ $user['name'] }}" class="w-full h-full object-cover">
+                    @else
+                        {{ $user['initials'] }}
+                    @endif
                 </div>
 
                 <h1 class="mt-5 text-lg font-extrabold text-slate-900">
@@ -100,8 +103,15 @@
                     </div>
                 @endif
 
-                <form action="{{ route('profile.update') }}" method="POST" class="space-y-5" novalidate>
+                <form action="{{ route('profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-5" novalidate>
                     @csrf
+
+                    <div>
+                        <label for="profile_avatar" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Foto Profil</label>
+                        <input id="profile_avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" class="block w-full text-xs text-slate-700">
+                        <p class="mt-1 text-xs text-slate-500">JPG, PNG, atau WEBP. Maksimal 2 MB.</p>
+                        @error('avatar') <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
+                    </div>
 
                     <!-- NAMA LENGKAP -->
                     <div>

@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\DisasterReport;
+use Illuminate\Support\Facades\Storage;
+
 class AdminMockService
 {
     private const SESSION_REPORTS = 'admin_siagamanado_reports';
@@ -127,7 +130,23 @@ class AdminMockService
             ]);
         }
 
-        return session()->get(self::SESSION_REPORTS, []);
+        $saved = DisasterReport::with('user')->latest()->get()->map(fn ($report) => [
+            'id' => 'RPT-' . str_pad((string) $report->id, 6, '0', STR_PAD_LEFT),
+            'name' => $report->user->name,
+            'disaster' => $report->disaster_type,
+            'location' => $report->location,
+            'full_location' => $report->location,
+            'alert_level' => 'Menunggu Penilaian',
+            'status' => $report->status,
+            'date' => $report->created_at->toDateTimeString(),
+            'photo' => Storage::disk('public')->url($report->photo_path),
+            'photo_caption' => 'Foto laporan warga',
+            'chronology' => $report->description,
+            'action_notes' => $report->operator_note ?? '',
+            'priority' => 'Belum dinilai',
+        ])->all();
+
+        return array_merge($saved, session()->get(self::SESSION_REPORTS, []));
     }
 
     public function findReport(string $id): ?array
@@ -143,6 +162,13 @@ class AdminMockService
 
     public function updateReportStatus(string $id, string $status, ?string $priority = null, ?string $notes = null): bool
     {
+        if (preg_match('/^RPT-(\d+)$/', $id, $match)) {
+            $report = DisasterReport::find((int) $match[1]);
+            if (!$report) return false;
+            $report->update(['status' => $status, 'operator_note' => $notes ?? $report->operator_note]);
+            return true;
+        }
+
         $reports = $this->getAllReports();
         $updated = false;
 

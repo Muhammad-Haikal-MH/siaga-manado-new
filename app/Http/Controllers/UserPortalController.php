@@ -3,20 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Services\AuthMockService;
-use App\Services\FeedbackMockService;
+use App\Services\CitizenReportService;
 use App\Services\MitigationMockService;
 use App\Services\NewsMockService;
 use App\Services\ReportMockService;
 use Illuminate\Http\Request;
+use App\Models\CitizenFeedback;
+use Illuminate\Validation\Rule;
 
 class UserPortalController extends Controller
 {
     public function __construct(
         private AuthMockService $authService,
         private ReportMockService $reportService,
+        private CitizenReportService $citizenReports,
         private NewsMockService $newsService,
         private MitigationMockService $mitigationService,
-        private FeedbackMockService $feedbackService
     ) {
     }
 
@@ -26,10 +28,11 @@ class UserPortalController extends Controller
     public function home()
     {
         $user = $this->authService->getCurrentUser();
-        $reports = $this->reportService->getMyReports($user['id']);
+        $reports = auth()->check() && auth()->user()->hasRole(\App\Models\User::ROLE_MASYARAKAT)
+            ? $this->citizenReports->forUser(auth()->user()) : [];
         $disasterTypes = $this->reportService->getDisasterTypes();
         $latestNews = array_slice($this->newsService->getPublishedNews(), 0, 3);
-        $mitigations = $this->mitigationService->getAllMitigations();
+        $mitigations = $this->mitigationService->getPublishedMitigations();
         $weather = $this->newsService->getWeatherHighlight();
 
         return view('user.home', [
@@ -60,6 +63,7 @@ class UserPortalController extends Controller
             'disasterTypes' => $disasterTypes,
             'weather' => $weather,
             'newsList' => $newsList,
+            'categories' => $this->newsService->getPublishedCategories(),
             'search' => $search,
             'selectedCategory' => $category,
         ]);
@@ -92,7 +96,7 @@ class UserPortalController extends Controller
     {
         $user = $this->authService->getCurrentUser();
         $disasterTypes = $this->reportService->getDisasterTypes();
-        $mitigations = $this->mitigationService->getAllMitigations();
+        $mitigations = $this->mitigationService->getPublishedMitigations();
 
         return view('user.mitigation-index', [
             'user' => $user,
@@ -128,7 +132,7 @@ class UserPortalController extends Controller
     {
         $user = $this->authService->getCurrentUser();
         $disasterTypes = $this->reportService->getDisasterTypes();
-        $reports = $this->reportService->getMyReports($user['id']);
+        $reports = $this->citizenReports->forUser(auth()->user());
 
         return view('user.report-history', [
             'user' => $user,
@@ -144,7 +148,7 @@ class UserPortalController extends Controller
     {
         $user = $this->authService->getCurrentUser();
         $disasterTypes = $this->reportService->getDisasterTypes();
-        $reports = $this->reportService->getMyReports($user['id']);
+        $reports = $this->citizenReports->forUser(auth()->user());
 
         return view('user.profile', [
             'user' => $user,
@@ -158,40 +162,35 @@ class UserPortalController extends Controller
      */
     public function storeReport(Request $request)
     {
-        $user = $this->authService->getCurrentUser();
-
         $validated = $request->validate([
             'phone' => ['required', 'regex:/^[0-9+]{10,15}$/'],
-            'disaster_type' => ['required', 'string'],
-            'incident_date' => ['required', 'date', 'after_or_equal:' . date('Y-m-d', strtotime('-2 days')), 'before_or_equal:' . date('Y-m-d')],
-            'incident_time' => ['required', 'string'],
+            'disaster_type' => ['required', Rule::in(array_column($this->reportService->getDisasterTypes(), 'id'))],
+            'incident_date' => ['required', 'date', 'before_or_equal:' . date('Y-m-d')],
+            'incident_time' => ['required', 'date_format:H:i'],
             'location' => ['required', 'string', 'min:8', 'max:250'],
-            'latitude' => ['nullable', 'numeric'],
-            'longitude' => ['nullable', 'numeric'],
-            'coordinates' => ['nullable', 'string'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
             'description' => ['required', 'string', 'min:15', 'max:500'],
-            'media_list' => ['required', 'array', 'min:1'],
-            'media_list.*.type' => ['required', 'in:image,video'],
-            'media_list.*.url' => ['required', 'string'],
-            'media_list.*.name' => ['required', 'string'],
-            'media_list.*.size' => ['required', 'string'],
+            'photos' => ['required', 'array', 'min:1', 'max:10'],
+            'photos.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [
             'phone.required' => 'Nomor telepon wajib diisi untuk koordinasi petugas darurat.',
             'phone.regex' => 'Format nomor telepon tidak valid (gunakan 10–15 digit angka, contoh: 081234567890).',
             'disaster_type.required' => 'Jenis bencana wajib dipilih.',
             'incident_date.required' => 'Tanggal kejadian wajib diisi.',
-            'incident_date.after_or_equal' => 'Anda hanya dapat memilih mundur maksimal 2 hari lalu (H-2).',
             'incident_date.before_or_equal' => 'Tanggal masa depan terkunci. Pilih maksimal hari ini.',
             'location.required' => 'Lokasi kejadian bencana wajib diisi.',
             'location.min' => 'Tuliskan lokasi lebih spesifik (minimal 8 karakter, misal nama jalan/kelurahan).',
             'description.required' => 'Deskripsi detail kejadian wajib diisi.',
             'description.min' => 'Deskripsi terlalu singkat (minimal 15 karakter agar situasi jelas).',
             'description.max' => 'Deskripsi maksimal 500 karakter.',
-            'media_list.required' => 'Minimal 1 dokumentasi foto atau video kejadian wajib diunggah.',
-            'media_list.min' => 'Minimal 1 dokumentasi foto atau video kejadian wajib diunggah.',
+            'photos.required' => 'Foto kejadian wajib diunggah.',
+            'photos.max' => 'Maksimal 10 foto untuk setiap laporan.',
+            'photos.*.mimes' => 'Gunakan foto JPG, PNG, atau WEBP.',
+            'photos.*.max' => 'Ukuran tiap foto maksimal 5 MB.',
         ]);
 
-        $created = $this->reportService->createReport($validated, $user);
+        $created = $this->citizenReports->create($validated, $request->user(), $request->file('photos'));
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -208,8 +207,6 @@ class UserPortalController extends Controller
      */
     public function storeFeedback(Request $request)
     {
-        $user = $this->authService->getCurrentUser();
-
         $validated = $request->validate([
             'message' => ['required', 'string', 'min:5', 'max:500'],
         ], [
@@ -218,7 +215,10 @@ class UserPortalController extends Controller
             'message.max' => 'Pesan feedback maksimal 500 karakter.',
         ]);
 
-        $entry = $this->feedbackService->submitFeedback($validated['message'], $user);
+        $entry = CitizenFeedback::create([
+            'user_id' => $request->user()->id,
+            'message' => trim($validated['message']),
+        ]);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -239,11 +239,14 @@ class UserPortalController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:100'],
             'phone' => ['required', 'regex:/^[0-9+]{10,15}$/'],
+            'avatar' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'name.min' => 'Nama lengkap minimal 3 karakter.',
             'phone.required' => 'Nomor telepon / WhatsApp wajib diisi.',
             'phone.regex' => 'Format nomor telepon tidak valid (10–15 digit angka).',
+            'avatar.mimes' => 'Gunakan foto profil JPG, PNG, atau WEBP.',
+            'avatar.max' => 'Ukuran foto profil maksimal 2 MB.',
         ]);
 
         $this->authService->updateProfile($validated);

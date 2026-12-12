@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\DisasterReport;
+use Illuminate\Support\Facades\Storage;
+
 class BpbdMockService
 {
     private const SESSION_REPORTS_KEY = 'siagamanado_bpbd_reports';
@@ -24,7 +27,41 @@ class BpbdMockService
             session()->put(self::SESSION_REPORTS_KEY, $this->getInitialReports());
         }
 
-        return session()->get(self::SESSION_REPORTS_KEY, []);
+        $saved = DisasterReport::with('user')->latest()->get()->map(fn ($report) => [
+            'id' => 'RPT-' . str_pad((string) $report->id, 6, '0', STR_PAD_LEFT),
+            'incidentCode' => 'RPT-' . $report->id,
+            'title' => 'Laporan ' . $report->disaster_type,
+            'category' => $report->disaster_type,
+            'subCategory' => $report->disaster_type,
+            'severity' => 'BELUM DINILAI',
+            'severityLabel' => 'BELUM DINILAI',
+            'waterLevel' => '-',
+            'reporterName' => $report->user->name,
+            'plottingReporterName' => $report->user->name,
+            'phone' => $report->phone,
+            'otpVerified' => true,
+            'locationShort' => explode(',', $report->location)[0],
+            'locationHeadline' => $report->location,
+            'locationDetail' => $report->location,
+            'locationFull' => $report->location,
+            'coordinates' => $report->latitude . ', ' . $report->longitude,
+            'geotagValid' => true,
+            'status' => $report->status,
+            'statusLabel' => ucfirst($report->status),
+            'dashboardBadge' => ucfirst($report->status),
+            'timeEntered' => $report->created_at->format('d M Y, H:i') . ' WITA',
+            'incidentTimestamp' => $report->created_at->format('d M Y, H:i') . ' WITA',
+            'relativeTime' => $report->created_at->diffForHumans(),
+            'isUrgent' => false,
+            'description' => $report->description,
+            'thumbnail' => Storage::disk('public')->url($report->photo_path),
+            'photos' => [['label' => 'Foto warga', 'url' => Storage::disk('public')->url($report->photo_path)]],
+            'mapArea' => $report->location,
+            'assignedTeam' => null,
+            'operatorNote' => $report->operator_note,
+        ])->all();
+
+        return array_merge($saved, session()->get(self::SESSION_REPORTS_KEY, []));
     }
 
     public function getInitialReports(): array
@@ -191,6 +228,13 @@ class BpbdMockService
 
     public function updateReportStatus(string $id, string $newStatus, ?string $note = null): ?array
     {
+        if (preg_match('/^RPT-(\d+)$/', $id, $match)) {
+            $report = DisasterReport::find((int) $match[1]);
+            if (!$report) return null;
+            $report->update(['status' => $newStatus, 'operator_note' => $note ?: $report->operator_note]);
+            return ['id' => $id, 'status' => $newStatus, 'statusLabel' => ucfirst($newStatus)];
+        }
+
         $reports = $this->getReports();
         $labels = [
             'menunggu' => ['statusLabel' => 'Menunggu', 'dashboardBadge' => 'Menunggu Plotting'],

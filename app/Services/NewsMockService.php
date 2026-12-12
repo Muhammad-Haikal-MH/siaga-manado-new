@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\ContentItem;
+
 class NewsMockService
 {
     public function getWeatherHighlight(): array
@@ -172,33 +174,50 @@ class NewsMockService
 
     public function getPublishedNews(?string $search = '', ?string $category = 'Semua Berita'): array
     {
-        $list = array_filter($this->getAllNews(), fn ($item) => $item['status'] === 'Published');
-
-        if ($category && $category !== 'Semua Berita') {
-            $list = array_filter($list, fn ($item) => strtolower($item['category']) === strtolower($category));
-        }
-
+        $query = ContentItem::query()->where('type', 'news')->where('status', 'published');
+        if ($category && $category !== 'Semua Berita') $query->where('category', $category);
         if ($search && trim($search) !== '') {
-            $q = strtolower(trim($search));
-            $list = array_filter($list, function ($item) use ($q) {
-                return str_contains(strtolower($item['title']), $q)
-                    || str_contains(strtolower($item['shortTitle']), $q)
-                    || str_contains(strtolower($item['summary']), $q)
-                    || str_contains(strtolower($item['category']), $q);
+            $query->where(function ($query) use ($search) {
+                $query->where('title', 'like', '%' . trim($search) . '%')
+                    ->orWhere('summary', 'like', '%' . trim($search) . '%');
             });
         }
+        return $query->orderByDesc('published_at')->orderByDesc('id')->get()->map(fn ($item) => $this->toPublicData($item))->all();
+    }
 
-        return array_values($list);
+    public function getPublishedCategories(): array
+    {
+        return array_merge(['Semua Berita'], ContentItem::where('type', 'news')->where('status', 'published')
+            ->whereNotNull('category')->distinct()->orderBy('category')->pluck('category')->all());
     }
 
     public function getNewsBySlug(string $slug): ?array
     {
-        foreach ($this->getAllNews() as $item) {
-            if ($item['status'] === 'Published' && ($item['slug'] === $slug || $item['id'] === $slug)) {
-                return $item;
-            }
-        }
-        return null;
+        $item = ContentItem::where('type', 'news')->where('status', 'published')->where('slug', $slug)->first();
+        return $item ? $this->toPublicData($item) : null;
+    }
+
+    private function toPublicData(ContentItem $item): array
+    {
+        $base = $item->payload ?? [];
+        $publishedAt = $item->published_at?->copy()->timezone('Asia/Makassar')->locale('id');
+        $published = $publishedAt?->translatedFormat('j F Y') ?? '';
+        return array_merge($base, [
+            'id' => (string) $item->id,
+            'slug' => $item->slug,
+            'title' => $item->title,
+            'shortTitle' => $item->title,
+            'category' => $item->category ?? 'Informasi Umum',
+            'publishedAt' => $published,
+            'publishedTime' => $publishedAt?->translatedFormat('j F Y, H:i') . ' WITA',
+            'author' => 'Admin SiagaManado',
+            'status' => 'Published',
+            'imageUrl' => $item->image_url,
+            'imageCaption' => $base['imageCaption'] ?? '',
+            'summary' => $item->summary,
+            'content' => preg_split('/\R\s*\R/', $item->body) ?: [$item->body],
+            'keyPoints' => $base['keyPoints'] ?? [],
+        ]);
     }
 }
 

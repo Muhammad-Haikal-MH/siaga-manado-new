@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\ContentItem;
+
 class MitigationMockService
 {
     public function getAllMitigations(): array
@@ -299,12 +301,35 @@ class MitigationMockService
 
     public function getMitigationBySlug(string $slug): ?array
     {
-        foreach ($this->getAllMitigations() as $item) {
-            if ($item['slug'] === $slug || $item['id'] === $slug) {
-                return $item;
-            }
-        }
-        return null;
+        $item = ContentItem::where('type', 'mitigation')->where('status', 'published')->where('slug', $slug)->first();
+        return $item ? $this->toPublicData($item) : null;
+    }
+
+    public function getPublishedMitigations(): array
+    {
+        return ContentItem::where('type', 'mitigation')->where('status', 'published')
+            ->orderByDesc('published_at')->orderByDesc('id')->get()
+            ->map(fn ($item) => $this->toPublicData($item))->all();
+    }
+
+    private function toPublicData(ContentItem $item): array
+    {
+        $base = $item->payload ?? [];
+        return array_merge($base, [
+            'id' => (string) $item->id,
+            'slug' => $item->slug,
+            'title' => $item->title,
+            'fullTitle' => $base['fullTitle'] ?? $item->title,
+            'badgeText' => $item->category ?? 'MITIGASI MANADO',
+            'badgeColor' => $base['badgeColor'] ?? 'blue',
+            'stepsLabel' => $base['stepsLabel'] ?? 'Panduan',
+            'summary' => $item->summary,
+            'body' => $item->body,
+            'imageUrl' => $item->image_url,
+            'phases' => $base['phases'] ?? [],
+            'emergencyBagItems' => $base['emergencyBagItems'] ?? [],
+            'riskAreas' => $base['riskAreas'] ?? [],
+        ]);
     }
 }
 

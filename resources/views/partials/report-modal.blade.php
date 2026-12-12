@@ -27,7 +27,7 @@
                 Form Laporan Bencana
             </h2>
             <p class="text-xs text-slate-500 mt-0.5">
-                Lengkapi informasi titik kejadian dan unggah dokumentasi foto/video di lapangan.
+                Lengkapi informasi titik kejadian dan unggah foto dari lokasi bencana.
             </p>
         </div>
 
@@ -43,7 +43,7 @@
                     <input
                         id="reporter_name_input"
                         type="text"
-                        value="{{ $user['name'] ?? 'Muhammad Haikal' }}"
+                        value="{{ auth()->user()?->name ?? '' }}"
                         readonly
                         class="w-full rounded-xl bg-slate-100 border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 cursor-not-allowed focus:outline-none"
                     />
@@ -58,7 +58,7 @@
                         id="report_phone_input"
                         name="phone"
                         type="tel"
-                        value="{{ $user['phone'] ?? '081234567890' }}"
+                        value="{{ auth()->user()?->phone ?? '' }}"
                         placeholder="Contoh: 081234567890"
                         class="w-full rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#163672]"
                     />
@@ -92,7 +92,6 @@
                         name="incident_date"
                         type="date"
                         value="{{ date('Y-m-d') }}"
-                        min="{{ date('Y-m-d', strtotime('-2 days')) }}"
                         max="{{ date('Y-m-d') }}"
                         class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#163672]"
                     />
@@ -112,7 +111,7 @@
                 </div>
             </div>
             <p class="text-[11px] text-slate-500 -mt-2">
-                *Default terisi hari ini. Anda dapat memilih mundur maksimal 2 hari lalu (H-2).
+                *Default terisi hari ini. Pilih tanggal sesuai waktu kejadian.
             </p>
             <p id="err_incident_date" class="hidden mt-1 text-xs font-medium text-rose-600"></p>
 
@@ -176,11 +175,11 @@
                 <p id="err_description" class="hidden mt-1 text-xs font-medium text-rose-600"></p>
             </div>
 
-            <!-- Bukti Kejadian (Mendukung Foto & Video, Bisa Tambah Lebih dari 1 File) -->
+            <!-- Bukti kejadian -->
             <div>
                 <div class="flex items-center justify-between mb-1.5">
                     <label class="text-xs font-bold uppercase tracking-wider text-slate-700">
-                        Dokumentasi Kejadian (Foto / Video) <span class="text-rose-600">*</span>
+                        Foto Kejadian <span class="text-rose-600">*</span>
                     </label>
                     <span id="mediaCountLabel" class="text-[11px] font-semibold text-slate-500">0 file dipilih</span>
                 </div>
@@ -189,7 +188,7 @@
                     id="report_media_file"
                     type="file"
                     multiple
-                    accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+                    accept="image/jpeg,image/png,image/webp"
                     onchange="handleReportMediaSelect(event)"
                     class="hidden"
                 />
@@ -206,17 +205,19 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                         </svg>
                     </div>
-                    <span class="text-sm font-bold text-[#163672]">Upload foto atau video disini</span>
-                    <span class="text-xs text-slate-500 mt-0.5">Mendukung Foto (JPG, PNG, WEBP) atau Video (MP4, WEBM) — Maks 15 MB/file</span>
+                    <span class="text-sm font-bold text-[#163672]">Unggah foto kejadian</span>
+                    <span class="text-xs text-slate-500 mt-0.5">JPG, PNG, atau WEBP. Maksimal 10 foto, 5 MB per foto.</span>
                 </button>
 
-                <!-- State 2: Sudah ada minimal 1 file (Grid Preview + Tombol "+ Tambah Foto/Video Lagi") -->
+                <!-- Pratinjau foto yang dipilih -->
                 <div id="mediaFilledContainer" class="hidden space-y-3">
                     <div id="mediaItemsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
                 </div>
 
                 <p id="err_media" class="hidden mt-1.5 text-xs font-medium text-rose-600"></p>
             </div>
+
+            <p id="err_form" role="alert" class="hidden text-xs font-medium text-rose-600"></p>
 
             <!-- Submit & Cancel Buttons -->
             <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-3">
@@ -276,7 +277,7 @@
 <script>
     let reportMap = null;
     let reportMarker = null;
-    let reportMediaFiles = []; // Array of { type: 'image'|'video', url: string, name: string, size: string }
+    let reportMediaFiles = [];
 
     function initReportLeafletMap() {
         if (reportMap) {
@@ -379,6 +380,10 @@
     }
 
     function openReportModal() {
+        @guest
+        window.location.href = "{{ route('login') }}";
+        return;
+        @endguest
         const modal = document.getElementById('reportFormModal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -392,47 +397,56 @@
         modal.classList.remove('flex');
     }
 
-    function handleReportMediaSelect(event) {
+    async function handleReportMediaSelect(event) {
         const files = Array.from(event.target.files || []);
         if (!files.length) return;
+        hideFieldError('err_media');
 
-        const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-        const allowedVideoTypes = ['video/mp4', 'video/webm', 'video/quicktime'];
-
-        files.forEach((file) => {
+        const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        for (const file of files) {
             const isImage = allowedImageTypes.includes(file.type);
-            const isVideo = allowedVideoTypes.includes(file.type);
 
-            if (!isImage && !isVideo) {
-                showFieldError('err_media', 'Format file tidak didukung. Gunakan Foto (JPG/PNG/WEBP) atau Video (MP4/WEBM).');
-                return;
+            if (!isImage) {
+                showFieldError('err_media', 'Format file tidak didukung. Gunakan foto JPG, PNG, atau WEBP.');
+                continue;
             }
 
-            if (file.size > 15 * 1024 * 1024) {
-                showFieldError('err_media', `Ukuran file "${file.name}" melebihi batas maksimal 15 MB.`);
-                return;
+            if (file.size > 5 * 1024 * 1024) {
+                showFieldError('err_media', `Ukuran file "${file.name}" melebihi batas maksimal 5 MB.`);
+                continue;
             }
 
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const sizeMb = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
-                reportMediaFiles.push({
-                    type: isVideo ? 'video' : 'image',
-                    url: e.target.result,
-                    name: file.name,
-                    size: sizeMb
-                });
-                hideFieldError('err_media');
-                renderMediaPreviewGrid();
-            };
-            reader.readAsDataURL(file);
-        });
+            if (reportMediaFiles.length >= 10) {
+                showFieldError('err_media', 'Maksimal 10 foto untuk satu laporan.');
+                break;
+            }
+
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            const duplicate = reportMediaFiles.some((item) =>
+                item.bytes.length === bytes.length && item.bytes.every((byte, index) => byte === bytes[index])
+            );
+            if (duplicate) {
+                showFieldError('err_media', `Foto "${file.name}" sama dengan foto yang sudah dipilih.`);
+                continue;
+            }
+
+            reportMediaFiles.push({
+                type: 'image',
+                url: URL.createObjectURL(file),
+                name: file.name,
+                size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
+                file,
+                bytes
+            });
+            renderMediaPreviewGrid();
+        }
 
         // Reset input agar bisa pilih file lagi
         event.target.value = '';
     }
 
     function removeMediaAtIndex(idx) {
+        URL.revokeObjectURL(reportMediaFiles[idx].url);
         reportMediaFiles.splice(idx, 1);
         renderMediaPreviewGrid();
     }
@@ -456,12 +470,9 @@
         filledContainer.classList.remove('hidden');
 
         let html = '';
+        const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[character]));
         reportMediaFiles.forEach((item, index) => {
-            const mediaPreview = item.type === 'video'
-                ? `<video src="${item.url}" class="w-full h-24 object-cover rounded-lg bg-slate-900" muted playsinline></video>
-                   <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-bold">VIDEO</span>`
-                : `<img src="${item.url}" alt="${item.name}" class="w-full h-24 object-cover rounded-lg" />
-                   <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-slate-900/70 text-white text-[10px] font-bold">FOTO</span>`;
+            const mediaPreview = `<img src="${item.url}" alt="${escapeHtml(item.name)}" class="w-full h-24 object-cover rounded-lg" />`;
 
             html += `
                 <div class="relative rounded-xl border border-slate-200 bg-slate-50 p-2 flex flex-col justify-between group">
@@ -477,14 +488,14 @@
                         </button>
                     </div>
                     <div class="mt-1.5 px-0.5">
-                        <p class="text-[11px] font-bold text-slate-700 truncate">${item.name}</p>
+                        <p class="text-[11px] font-bold text-slate-700 truncate">${escapeHtml(item.name)}</p>
                         <p class="text-[10px] text-slate-400">${item.size}</p>
                     </div>
                 </div>
             `;
         });
 
-        // Tombol "+ Tambah Foto / Video Lagi" sesuai permintaan
+        // Tambah foto lain
         html += `
             <button
                 type="button"
@@ -494,8 +505,8 @@
                 <div class="w-8 h-8 rounded-full bg-[#163672] text-white flex items-center justify-center text-lg font-bold mb-1.5">
                     +
                 </div>
-                <span class="text-xs font-bold text-[#163672]">Tambah Lagi</span>
-                <span class="text-[10px] text-slate-500 mt-0.5">Foto / Video</span>
+                <span class="text-xs font-bold text-[#163672]">Tambah Foto</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">Foto</span>
             </button>
         `;
 
@@ -519,7 +530,7 @@
     }
 
     function clearReportErrors() {
-        ['err_phone', 'err_incident_date', 'err_location', 'err_description', 'err_media'].forEach(hideFieldError);
+        ['err_phone', 'err_incident_date', 'err_location', 'err_description', 'err_media', 'err_form'].forEach(hideFieldError);
     }
 
     async function submitReportForm(event) {
@@ -566,7 +577,7 @@
         }
 
         if (reportMediaFiles.length === 0) {
-            showFieldError('err_media', 'Minimal 1 foto atau video dokumentasi wajib diunggah.');
+            showFieldError('err_media', 'Foto dokumentasi wajib diunggah.');
             hasError = true;
         }
 
@@ -577,25 +588,24 @@
         btn.textContent = 'Mengirim...';
 
         try {
+            const formData = new FormData();
+            formData.append('phone', phone);
+            formData.append('disaster_type', disasterType);
+            formData.append('incident_date', incidentDate);
+            formData.append('incident_time', incidentTime);
+            formData.append('location', location);
+            formData.append('latitude', latitude);
+            formData.append('longitude', longitude);
+            formData.append('description', description);
+            reportMediaFiles.forEach((item) => formData.append('photos[]', item.file));
+
             const response = await fetch("{{ route('reports.store') }}", {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                 },
-                body: JSON.stringify({
-                    phone,
-                    disaster_type: disasterType,
-                    incident_date: incidentDate,
-                    incident_time: incidentTime,
-                    location,
-                    latitude,
-                    longitude,
-                    coordinates,
-                    description,
-                    media_list: reportMediaFiles
-                })
+                body: formData
             });
 
             const data = await response.json();
@@ -606,7 +616,12 @@
                     if (data.errors.incident_date) showFieldError('err_incident_date', data.errors.incident_date[0]);
                     if (data.errors.location) showFieldError('err_location', data.errors.location[0]);
                     if (data.errors.description) showFieldError('err_description', data.errors.description[0]);
-                    if (data.errors.media_list) showFieldError('err_media', data.errors.media_list[0]);
+                    const photoError = Object.keys(data.errors).find((field) => field === 'photos' || field.startsWith('photos.'));
+                    if (photoError) showFieldError('err_media', data.errors[photoError][0]);
+                    const otherField = ['disaster_type', 'incident_time', 'latitude', 'longitude'].find((field) => data.errors[field]);
+                    if (otherField) showFieldError('err_form', data.errors[otherField][0]);
+                } else {
+                    showFieldError('err_form', data.message || 'Laporan belum dapat dikirim. Silakan coba lagi.');
                 }
                 return;
             }

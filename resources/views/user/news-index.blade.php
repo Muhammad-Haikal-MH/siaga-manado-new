@@ -3,10 +3,6 @@
 @section('title', 'Berita Terkini — SiagaManado')
 
 @section('content')
-@php
-    $categories = ['Semua Berita', 'Banjir', 'Gempa', 'Longsor'];
-@endphp
-
 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12">
     <!-- Section Header: Sorotan Utama Hari Ini -->
     <div class="flex items-center gap-2.5 mb-4">
@@ -150,11 +146,15 @@
                 >
                     <div>
                         <div class="block overflow-hidden h-44 bg-slate-100">
+                            @if($item['imageUrl'])
                             <img
                                 src="{{ $item['imageUrl'] }}"
                                 alt="{{ $item['shortTitle'] }}"
                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                             />
+                            @else
+                                <div class="flex h-full items-center justify-center bg-blue-50 px-5 text-center text-sm font-bold text-[#163672]">{{ $item['category'] }}</div>
+                            @endif
                         </div>
 
                         <div class="p-5">
@@ -261,7 +261,7 @@
             </div>
 
             <!-- Supporting Image -->
-            <figure class="mt-6 rounded-2xl overflow-hidden bg-[#f1f5f9] border border-slate-200/70">
+            <figure id="modalNewsFigure" class="mt-6 rounded-2xl overflow-hidden bg-[#f1f5f9] border border-slate-200/70">
                 <img
                     id="modalNewsImg"
                     src=""
@@ -308,6 +308,7 @@
         document.getElementById('modalNewsAuthor').textContent = article.author || 'Admin Siaga Manado';
         document.getElementById('modalNewsTime').textContent = article.publishedTime || article.publishedAt || '';
         document.getElementById('modalNewsImg').src = article.imageUrl || '';
+        document.getElementById('modalNewsFigure').classList.toggle('hidden', !article.imageUrl);
         document.getElementById('modalNewsImg').alt = article.title || '';
 
         const captionEl = document.getElementById('modalNewsCaption');
@@ -320,12 +321,11 @@
 
         const contentContainer = document.getElementById('modalNewsContent');
         const paragraphs = Array.isArray(article.content) ? article.content : [article.content || article.summary || ''];
-        contentContainer.innerHTML = paragraphs.map((p, idx) => {
-            if (idx === 0 && p.startsWith('MANADO —')) {
-                return `<p><strong class="font-extrabold text-slate-900">MANADO</strong>${p.substring(6)}</p>`;
-            }
-            return `<p>${p}</p>`;
-        }).join('');
+        contentContainer.replaceChildren(...paragraphs.map((paragraph) => {
+            const element = document.createElement('p');
+            element.textContent = paragraph;
+            return element;
+        }));
 
         document.getElementById('modalShareNewsLabel').textContent = 'Bagikan Berita';
 
