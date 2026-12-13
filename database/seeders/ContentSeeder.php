@@ -15,7 +15,9 @@ class ContentSeeder extends Seeder
         foreach ($news as $index => $item) {
             [$day, $month, $year] = explode(' ', $item['publishedAt']);
             $monthNumber = ['Januari' => 1, 'Februari' => 2, 'Maret' => 3, 'April' => 4, 'Mei' => 5, 'Juni' => 6, 'Juli' => 7, 'Agustus' => 8, 'September' => 9, 'Oktober' => 10, 'November' => 11, 'Desember' => 12][$month];
-            ContentItem::firstOrCreate(['slug' => $item['slug']], [
+            $time = preg_match('/(\d{2}:\d{2})/', $item['publishedTime'] ?? '', $match) ? $match[1] : '00:00';
+            $publishedAt = now()->setDate((int) $year, $monthNumber, (int) $day)->setTimeFromTimeString($time)->subHours(8);
+            $entry = ContentItem::firstOrCreate(['slug' => $item['slug']], [
                 'type' => 'news',
                 'title' => $item['title'],
                 'category' => $item['category'],
@@ -24,8 +26,9 @@ class ContentSeeder extends Seeder
                 'image_url' => $item['imageUrl'],
                 'payload' => $item,
                 'status' => strtolower($item['status']),
-                'published_at' => now()->setDate((int) $year, $monthNumber, (int) $day)->startOfDay(),
+                'published_at' => $publishedAt,
             ]);
+            if ($entry->payload && $entry->published_at?->format('H:i') === '00:00') $entry->update(['published_at' => $publishedAt]);
         }
 
         foreach (app(MitigationMockService::class)->getAllMitigations() as $index => $item) {

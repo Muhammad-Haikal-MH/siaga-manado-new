@@ -75,13 +75,17 @@ class CitizenEnhancementsTest extends TestCase
         ])->assertRedirect();
         $firstPath = $citizen->fresh()->avatar_path;
         Storage::disk('public')->assertExists($firstPath);
-        $this->get('/profil')->assertOk()->assertSee('Foto profil Warga Manado');
+        $this->get('/profil')->assertOk()
+            ->assertSee('src="/storage/'.$firstPath.'"', false)
+            ->assertSee('Foto profil Warga Manado');
 
         $this->post('/profil', [
             'name' => 'Warga Manado', 'phone' => '081234567890', 'avatar' => $this->png('baru.png', true),
         ])->assertRedirect();
         Storage::disk('public')->assertMissing($firstPath);
         Storage::disk('public')->assertExists($citizen->fresh()->avatar_path);
+        $this->get('/profil')->assertOk()
+            ->assertSee('src="/storage/'.$citizen->fresh()->avatar_path.'"', false);
     }
 
     public function test_admin_published_content_is_visible_to_citizens_in_newest_order(): void
@@ -95,7 +99,7 @@ class CitizenEnhancementsTest extends TestCase
             'status' => 'published',
         ])->assertRedirect('/admin/berita');
         $news = ContentItem::where('title', 'Kabar Manado Terbaru')->firstOrFail();
-        $this->get('/berita')->assertOk()->assertSee('Kabar Manado Terbaru');
+        $this->get('/berita')->assertOk()->assertSeeInOrder(['Kabar Manado Terbaru', 'Hujan Intensitas Tinggi di Manado']);
         $this->get('/berita/' . $news->slug)->assertOk()->assertSee('Petugas telah memantau debit sungai');
 
         $this->post('/admin/mitigasi', [
@@ -109,5 +113,13 @@ class CitizenEnhancementsTest extends TestCase
         $this->get('/mitigasi/' . $mitigation->slug)->assertOk()->assertSee('Siapkan tas siaga');
 
         $this->assertSame($news->id, ContentItem::where('type', 'news')->where('status', 'published')->orderByDesc('published_at')->orderByDesc('id')->first()->id);
+
+        $this->post('/admin/berita', [
+            'title' => 'Draft Khusus Warga', 'category' => 'Banjir',
+            'summary' => 'Naskah berita yang belum selesai diperiksa admin.',
+            'body' => 'Berita ini masih berupa draft dan belum boleh ditampilkan kepada masyarakat.',
+            'status' => 'draft',
+        ])->assertRedirect();
+        $this->get('/berita')->assertDontSee('Draft Khusus Warga');
     }
 }

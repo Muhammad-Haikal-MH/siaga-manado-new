@@ -278,6 +278,7 @@
     let reportMap = null;
     let reportMarker = null;
     let reportMediaFiles = [];
+    let reportMediaBusy = false;
 
     function initReportLeafletMap() {
         if (reportMap) {
@@ -398,10 +399,14 @@
     }
 
     async function handleReportMediaSelect(event) {
+        if (reportMediaBusy) return;
         const files = Array.from(event.target.files || []);
         if (!files.length) return;
         hideFieldError('err_media');
+        reportMediaBusy = true;
+        event.target.disabled = true;
 
+        try {
         const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
         for (const file of files) {
             const isImage = allowedImageTypes.includes(file.type);
@@ -419,6 +424,12 @@
             if (reportMediaFiles.length >= 10) {
                 showFieldError('err_media', 'Maksimal 10 foto untuk satu laporan.');
                 break;
+            }
+
+            const totalSize = reportMediaFiles.reduce((sum, item) => sum + item.file.size, 0) + file.size;
+            if (totalSize > 30 * 1024 * 1024) {
+                showFieldError('err_media', 'Total ukuran foto maksimal 30 MB.');
+                continue;
             }
 
             const bytes = new Uint8Array(await file.arrayBuffer());
@@ -441,8 +452,12 @@
             renderMediaPreviewGrid();
         }
 
-        // Reset input agar bisa pilih file lagi
-        event.target.value = '';
+        } finally {
+            // Reset input agar foto lain dapat dipilih.
+            event.target.value = '';
+            event.target.disabled = false;
+            reportMediaBusy = false;
+        }
     }
 
     function removeMediaAtIndex(idx) {
@@ -536,6 +551,10 @@
     async function submitReportForm(event) {
         event.preventDefault();
         clearReportErrors();
+        if (reportMediaBusy) {
+            showFieldError('err_media', 'Tunggu sampai foto selesai diperiksa.');
+            return;
+        }
 
         const phone = document.getElementById('report_phone_input').value.trim();
         const disasterType = document.getElementById('report_disaster_type').value;

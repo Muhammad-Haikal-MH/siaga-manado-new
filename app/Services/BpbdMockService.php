@@ -231,7 +231,11 @@ class BpbdMockService
         if (preg_match('/^RPT-(\d+)$/', $id, $match)) {
             $report = DisasterReport::find((int) $match[1]);
             if (!$report) return null;
-            $report->update(['status' => $newStatus, 'operator_note' => $note ?: $report->operator_note]);
+            $newNote = $note ? trim($note) : '';
+            $report->update([
+                'status' => $newStatus,
+                'operator_note' => $newNote === '' ? $report->operator_note : trim(($report->operator_note ? $report->operator_note . "\n\n" : '') . 'Petugas BPBD: ' . $newNote),
+            ]);
             return ['id' => $id, 'status' => $newStatus, 'statusLabel' => ucfirst($newStatus)];
         }
 

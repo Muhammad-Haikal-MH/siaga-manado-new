@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Services\AuthMockService;
+use App\Http\Requests\StoreCitizenReportRequest;
+use App\Http\Requests\UpdateCitizenProfileRequest;
 use App\Services\CitizenReportService;
 use App\Services\MitigationMockService;
 use App\Services\NewsMockService;
 use App\Services\ReportMockService;
 use Illuminate\Http\Request;
 use App\Models\CitizenFeedback;
-use Illuminate\Validation\Rule;
 
 class UserPortalController extends Controller
 {
@@ -160,35 +161,9 @@ class UserPortalController extends Controller
     /**
      * Simpan Laporan Bencana dari Modal (Use Case 4.1)
      */
-    public function storeReport(Request $request)
+    public function storeReport(StoreCitizenReportRequest $request)
     {
-        $validated = $request->validate([
-            'phone' => ['required', 'regex:/^[0-9+]{10,15}$/'],
-            'disaster_type' => ['required', Rule::in(array_column($this->reportService->getDisasterTypes(), 'id'))],
-            'incident_date' => ['required', 'date', 'before_or_equal:' . date('Y-m-d')],
-            'incident_time' => ['required', 'date_format:H:i'],
-            'location' => ['required', 'string', 'min:8', 'max:250'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'description' => ['required', 'string', 'min:15', 'max:500'],
-            'photos' => ['required', 'array', 'min:1', 'max:10'],
-            'photos.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ], [
-            'phone.required' => 'Nomor telepon wajib diisi untuk koordinasi petugas darurat.',
-            'phone.regex' => 'Format nomor telepon tidak valid (gunakan 10–15 digit angka, contoh: 081234567890).',
-            'disaster_type.required' => 'Jenis bencana wajib dipilih.',
-            'incident_date.required' => 'Tanggal kejadian wajib diisi.',
-            'incident_date.before_or_equal' => 'Tanggal masa depan terkunci. Pilih maksimal hari ini.',
-            'location.required' => 'Lokasi kejadian bencana wajib diisi.',
-            'location.min' => 'Tuliskan lokasi lebih spesifik (minimal 8 karakter, misal nama jalan/kelurahan).',
-            'description.required' => 'Deskripsi detail kejadian wajib diisi.',
-            'description.min' => 'Deskripsi terlalu singkat (minimal 15 karakter agar situasi jelas).',
-            'description.max' => 'Deskripsi maksimal 500 karakter.',
-            'photos.required' => 'Foto kejadian wajib diunggah.',
-            'photos.max' => 'Maksimal 10 foto untuk setiap laporan.',
-            'photos.*.mimes' => 'Gunakan foto JPG, PNG, atau WEBP.',
-            'photos.*.max' => 'Ukuran tiap foto maksimal 5 MB.',
-        ]);
+        $validated = $request->validated();
 
         $created = $this->citizenReports->create($validated, $request->user(), $request->file('photos'));
 
@@ -234,20 +209,9 @@ class UserPortalController extends Controller
     /**
      * Simpan Perubahan Profil
      */
-    public function updateProfile(Request $request)
+    public function updateProfile(UpdateCitizenProfileRequest $request)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'min:3', 'max:100'],
-            'phone' => ['required', 'regex:/^[0-9+]{10,15}$/'],
-            'avatar' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ], [
-            'name.required' => 'Nama lengkap wajib diisi.',
-            'name.min' => 'Nama lengkap minimal 3 karakter.',
-            'phone.required' => 'Nomor telepon / WhatsApp wajib diisi.',
-            'phone.regex' => 'Format nomor telepon tidak valid (10–15 digit angka).',
-            'avatar.mimes' => 'Gunakan foto profil JPG, PNG, atau WEBP.',
-            'avatar.max' => 'Ukuran foto profil maksimal 2 MB.',
-        ]);
+        $validated = $request->validated();
 
         $this->authService->updateProfile($validated);
 

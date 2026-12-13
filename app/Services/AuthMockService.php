@@ -36,10 +36,10 @@ class AuthMockService
         ];
     }
 
-    public function updateProfile(array $data): array
+    public function updateProfile(array $data, ?User $user = null): array
     {
         /** @var User $account */
-        $account = Auth::user();
+        $account = $user ?? Auth::user();
         $changes = ['name' => trim($data['name']), 'phone' => trim($data['phone'])];
         if (isset($data['avatar'])) {
             $newPath = $data['avatar']->store('avatars', 'public');

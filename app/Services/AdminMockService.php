@@ -165,7 +165,11 @@ class AdminMockService
         if (preg_match('/^RPT-(\d+)$/', $id, $match)) {
             $report = DisasterReport::find((int) $match[1]);
             if (!$report) return false;
-            $report->update(['status' => $status, 'operator_note' => $notes ?? $report->operator_note]);
+            $note = $notes ? trim($notes) : '';
+            $report->update([
+                'status' => $status,
+                'operator_note' => $note === '' ? $report->operator_note : trim(($report->operator_note ? $report->operator_note . "\n\n" : '') . 'Admin SiagaManado: ' . $note),
+            ]);
             return true;
         }
 
